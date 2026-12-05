@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import sys
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 from json.decoder import JSONDecodeError
@@ -172,12 +171,9 @@ class API:  # pylint: disable=too-many-instance-attributes
         await api._async_post_init()
         return api
 
-    async def _async_handle_on_backoff(self, _: dict[str, Any]) -> None:
+    async def _async_handle_on_backoff(self, details: dict[str, Any]) -> None:
         """Handle a backoff retry."""
-        err_info = sys.exc_info()
-        err: ClientResponseError = err_info[1].with_traceback(  # type: ignore
-            err_info[2]
-        )
+        err = cast(ClientResponseError, details["exception"])
 
         LOGGER.debug("Error during request attempt: %s", err)
 
@@ -292,14 +288,13 @@ class API:  # pylint: disable=too-many-instance-attributes
             return {"bytes": await resp.read()}
 
     @staticmethod
-    def _handle_on_giveup(_: dict[str, Any]) -> None:
+    def _handle_on_giveup(details: dict[str, Any]) -> None:
         """Handle a give up after retries are exhausted.
 
         Raises:
             RequestError: Raised upon an underlying HTTP error.
         """
-        err_info = sys.exc_info()
-        err = err_info[1].with_traceback(err_info[2])  # type: ignore
+        err = cast(ClientResponseError, details["exception"])
         raise RequestError(err) from err
 
     def _save_token_data_from_response(self, token_data: dict[str, Any]) -> None:

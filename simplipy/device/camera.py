@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlencode
@@ -34,6 +35,15 @@ MODEL_TO_TYPE = {
     "SSOBCM4": CameraTypes.OUTDOOR_CAMERA,
     "scout": CameraTypes.SCOUT_CAMERA,
 }
+
+
+@dataclass(frozen=True)
+class LiveKitLiveView:
+    """What a client needs to join a camera's LiveKit room."""
+
+    url: str
+    token: str = field(repr=False)
+    camera_status: str | None = None
 
 
 class Camera(DeviceV3):
@@ -87,6 +97,16 @@ class Camera(DeviceV3):
             The camera serial number.
         """
         return self._serial
+
+    @property
+    def webrtc_provider(self) -> str | None:
+        """Return the service that streams this camera over WebRTC.
+
+        Returns:
+            The provider (for example ``mist``, which is LiveKit), if the camera has one.
+        """
+        settings = self.camera_settings.get("admin", {})
+        return cast("str | None", settings.get("webRTCProvider"))
 
     @property
     def shutter_open_when_away(self) -> bool:

@@ -252,7 +252,11 @@ class API:  # pylint: disable=too-many-instance-attributes
                 message = data.replace('"', "")
                 data = {"error": message}
 
-            LOGGER.debug("Data received from /%s: %s", endpoint, data)
+            # A live view response is a working credential for the camera's video:
+            if endpoint.endswith("/live-view"):
+                LOGGER.debug("Data received from /%s: <redacted>", endpoint)
+            else:
+                LOGGER.debug("Data received from /%s: %s", endpoint, data)
 
             raise_on_data_error(data)
             resp.raise_for_status()

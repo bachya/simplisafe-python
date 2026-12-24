@@ -54,6 +54,22 @@ for serial, camera in system.cameras.items():
     # >>> True
 ```
 
+## Starting a Live View
+
+Newer cameras stream over WebRTC. `camera.webrtc_provider` names the service; for `mist`
+(LiveKit), ask the system for a session:
+
+```python
+if camera.webrtc_provider == "mist":
+    live_view = await system.async_get_live_view(camera.serial)
+    live_view.url
+    # >>> wss://...
+    live_view.token  # a secret: don't log it
+```
+
+Joining the LiveKit room is left to the caller. `LiveViewUnavailableError` is raised when
+SimpliSafe returns no session, for example while a camera is asleep.
+
 ## Getting the Camera Video URL
 
 ```python

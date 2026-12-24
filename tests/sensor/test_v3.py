@@ -7,6 +7,7 @@ import pytest
 from aresponses import ResponsesMockServer
 
 from simplipy import API
+from simplipy.device import DeviceTypes
 from simplipy.device.sensor.v3 import SensorV3
 from tests.common import TEST_AUTHORIZATION_CODE, TEST_CODE_VERIFIER, TEST_SYSTEM_ID
 
@@ -72,5 +73,44 @@ async def test_properties_v3_missing_fields_return_defaults(
         assert not sensor.low_battery
         assert not sensor.offline
         assert sensor.settings == {}
+
+    aresponses.assert_plan_strictly_followed()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "smoke_triggered,co_triggered",
+    [(False, False), (True, False), (False, True)],
+)
+async def test_smoke_and_carbon_monoxide_listener(
+    aresponses: ResponsesMockServer,
+    authenticated_simplisafe_server_v3: ResponsesMockServer,
+    smoke_triggered: bool,
+    co_triggered: bool,
+) -> None:
+    """Test that a smoke/CO listener (type 24) is recognized and can trigger."""
+    async with authenticated_simplisafe_server_v3, aiohttp.ClientSession() as session:
+        simplisafe = await API.async_from_auth(
+            TEST_AUTHORIZATION_CODE, TEST_CODE_VERIFIER, session=session
+        )
+        systems = await simplisafe.async_get_systems()
+        system = systems[TEST_SYSTEM_ID]
+
+        system.sensor_data["listener"] = {
+            "serial": "listener",
+            "type": 24,
+            "name": "Living Room",
+            "setting": {},
+            "status": {
+                "smokeTriggered": smoke_triggered,
+                "coTriggered": co_triggered,
+            },
+            "flags": {"offline": False, "lowBattery": False},
+        }
+        system.generate_device_objects()
+
+        listener = cast(SensorV3, system.sensors["listener"])
+        assert listener.type == DeviceTypes.SMOKE_AND_CARBON_MONOXIDE_LISTENER
+        assert listener.triggered is (smoke_triggered or co_triggered)
 
     aresponses.assert_plan_strictly_followed()

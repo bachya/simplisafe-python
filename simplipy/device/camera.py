@@ -103,7 +103,7 @@ class Camera(DeviceV3):
         """Return the service that streams this camera over WebRTC.
 
         Returns:
-            The provider (for example ``mist``, which is LiveKit), if the camera has one.
+            The provider, such as ``mist`` (LiveKit), if the camera has one.
         """
         settings = self.camera_settings.get("admin", {})
         return cast("str | None", settings.get("webRTCProvider"))

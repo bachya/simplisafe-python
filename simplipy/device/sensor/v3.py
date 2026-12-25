@@ -50,7 +50,10 @@ class SensorV3(DeviceV3):
                 is True
             )
 
-        if self.type == DeviceTypes.SMOKE_AND_CARBON_MONOXIDE:
+        if self.type in (
+            DeviceTypes.SMOKE_AND_CARBON_MONOXIDE,
+            DeviceTypes.SMOKE_AND_CARBON_MONOXIDE_LISTENER,
+        ):
             return (
                 self._system.sensor_data[self._serial]["status"].get(
                     "coTriggered", False

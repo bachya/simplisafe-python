@@ -10,9 +10,10 @@ import voluptuous as vol
 
 from simplipy.const import LOGGER
 from simplipy.device import DeviceTypes, get_device_type_from_data
-from simplipy.device.camera import Camera
+from simplipy.device.camera import Camera, LiveKitLiveView
 from simplipy.device.lock import Lock
 from simplipy.device.sensor.v3 import SensorV3
+from simplipy.errors import LiveViewUnavailableError
 from simplipy.system import (
     CONF_DURESS_PIN,
     CONF_MASTER_PIN,
@@ -25,6 +26,9 @@ from simplipy.util.dt import utcnow
 
 if TYPE_CHECKING:
     from simplipy.api import API
+
+APP_HUB_HOSTNAME = "app-hub.prd.aser.simplisafe.com"
+APP_HUB_URL_BASE = f"https://{APP_HUB_HOSTNAME}/v2"
 
 CONF_ALARM_DURATION = "alarm_duration"
 CONF_ALARM_VOLUME = "alarm_volume"
@@ -507,6 +511,33 @@ class SystemV3(System):  # pylint: disable=too-many-public-methods
                 data[key] = volume_enum.value
 
         return data
+
+    async def async_get_live_view(self, camera_serial: str) -> LiveKitLiveView:
+        """Start a live view for a camera that streams through LiveKit.
+
+        Args:
+            camera_serial: The serial of a camera in ``cameras``.
+
+        Returns:
+            The LiveKit server URL and a short-lived access token.
+
+        Raises:
+            LiveViewUnavailableError: Raised when SimpliSafe returns no LiveKit
+                session, such as for a sleeping camera or another provider.
+        """
+        response = await self._api.async_request(
+            "get",
+            f"cameras/{camera_serial}/{self.system_id}/live-view",
+            url_base=APP_HUB_URL_BASE,
+            headers={"Host": APP_HUB_HOSTNAME},
+        )
+        details = response.get("liveKitDetails") or {}
+        status = response.get("cameraStatus")
+        if not details.get("liveKitURL") or not details.get("userToken"):
+            raise LiveViewUnavailableError(
+                f"No LiveKit session for camera {camera_serial} (status: {status})"
+            )
+        return LiveKitLiveView(details["liveKitURL"], details["userToken"], status)
 
     def generate_device_objects(self) -> None:
         """Generate device objects for this system."""

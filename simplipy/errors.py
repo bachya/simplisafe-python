@@ -24,6 +24,10 @@ class InvalidCredentialsError(SimplipyError):
     pass
 
 
+class LiveViewUnavailableError(SimplipyError):
+    """An error related to a camera that can't offer a live view right now."""
+
+
 class MaxUserPinsExceededError(SimplipyError):
     """An error related to exceeding the maximum number of user PINs."""
 

@@ -28,6 +28,21 @@ from .common import (
 
 
 @pytest.mark.asyncio
+async def test_backoff_callbacks_use_provided_exception() -> None:
+    """Retry callbacks read the passed exception outside an exception handler."""
+    error = aiohttp.ClientResponseError(Mock(), (), status=409)
+
+    async with aiohttp.ClientSession() as session:
+        api = API(session=session)
+        await api._async_handle_on_backoff({"exception": error})
+
+        with pytest.raises(RequestError) as raised:
+            api._handle_on_giveup({"exception": error})
+
+    assert raised.value.__cause__ is error
+
+
+@pytest.mark.asyncio
 async def test_401_bad_credentials(
     aresponses: ResponsesMockServer,
     invalid_authorization_code_response: dict[str, Any],
